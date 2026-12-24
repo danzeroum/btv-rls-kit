@@ -1,0 +1,20 @@
+# btv-rls-kit
+
+> Documentation, contracts and reference for a Build to Value pillar: a verifiable fail-closed multi-tenant isolation standard for PostgreSQL 16+, with safe SQL templates, a read-only catalog auditor and adversarial probes. Draft standard BTV-RLS-STD-001. No tag yet.
+
+## Read first
+- README.md: analogy, scope, what it is not
+- AGENTS.md: MUST / MUST NOT
+- spec/BTV-RLS-STD-001.md: rules R1-R7
+- spec/HOST-OPERATIONS-CHECKLIST.md: host operations
+
+## Key facts
+- Roles: *_owner (NOSUPERUSER NOBYPASSRLS), *_app (NOLOGIN NOINHERIT NOBYPASSRLS), *_svc login in role *_app with scram-sha-256.
+- Tenant context: STABLE function with a pinned search_path reading a GUC; absent, empty or blank returns NULL; uuid values are format-checked before the cast.
+- Every tenant table has ENABLE and FORCE ROW LEVEL SECURITY and a policy with USING and WITH CHECK.
+- Pooled applications use SET LOCAL inside a transaction, never a session-level SET.
+- Every table in a protected schema is classified: tenant_scoped, tenant_append_only, global_reference or explicitly_exempt (with a written reason).
+- The auditor is read-only and Zero-PII; unreadable checks are reported in limitations[].
+- Probes run on a real PostgreSQL 16 and include a pool-bleed comparison.
+- tenant_id may be text or uuid.
+- Interop with other BTV pillars is by contract only.
