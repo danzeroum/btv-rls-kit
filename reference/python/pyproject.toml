@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "btv-rls-kit"
-version = "0.1.0.dev0"
+version = "0.1.1"
 description = "Reference kit to render, audit and probe PostgreSQL row-level security (BTV-RLS-STD-001)."
 readme = "README.md"
 requires-python = ">=3.11"
