@@ -29,6 +29,9 @@ The standard defines how a host isolates tenants with PostgreSQL row-level secur
 - It MUST read `NULLIF(btrim(current_setting('<guc>', true)), '')`. An absent, empty or blank value returns `NULL`, so reads return zero rows and writes fail.
 - For `uuid` tenants the function MUST check the UUID format with a regular expression before the `::uuid` cast. A malformed value returns `NULL` and never raises an error that leaks information.
 - The GUC name MUST match `^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$`.
+- A host with an existing database MAY declare its own tenant context function with the optional manifest field `context_function`, written as `schema.function_name` (default `btv_rls.current_tenant_id`). The auditor then applies `MISSING_CONTEXT_FUNCTION` and `INSECURE_SEARCH_PATH` to that function.
+- The renderer generates DDL only for the default function. For a declared function it emits the policies that call it and no function DDL, so host code is never overwritten.
+- `context_function` MUST match `^[a-z_][a-z0-9_]{0,62}\.[a-z_][a-z0-9_]{0,62}$`, and the renderer applies its identifier checks. A manifest without the field keeps its `manifest_hash`.
 - Findings: `MISSING_CONTEXT_FUNCTION`, `INSECURE_SEARCH_PATH`.
 
 ## R3. ENABLE and FORCE row-level security

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "manifest_id": "brownfield-public-uuid",
+  "guc_name": "app.current_tenant",
+  "context_function": "public.app_current_tenant",
+  "tenant_id_type": "uuid",
+  "expected_roles": {
+    "owner_role": "app_owner",
+    "app_role": "app_user"
+  },
+  "schemas": [
+    "public"
+  ],
+  "tables": [
+    {
+      "schema": "public",
+      "table": "orders",
+      "classification": "tenant_scoped",
+      "tenant_column": "tenant_id",
+      "require_force_rls": true
+    }
+  ]
+}

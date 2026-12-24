@@ -14,6 +14,7 @@ Row-level security is a lock on every room of a building. `btv-rls-kit` is the i
 - An adversarial probe engine (`probe_rls_isolation`) that proves isolation on a real database, including a pool-bleed comparison between `SET` and `SET LOCAL`.
 - A transaction-scoped tenant binding helper based on `set_config(guc, value, true)`.
 - Support for `tenant_id` of type `text` and `uuid` from `v0.1.0`.
+- Optional `context_function` in the manifest (`v0.1.2`) so brownfield hosts can audit and render policies against their own tenant context function.
 
 ## What `btv-rls-kit` is NOT
 

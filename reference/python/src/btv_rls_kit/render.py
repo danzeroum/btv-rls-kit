@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from .models import GUC_PATTERN, IDENTIFIER_PATTERN, Manifest, TableSpec
+from .models import DEFAULT_CONTEXT_FUNCTION, GUC_PATTERN, IDENTIFIER_PATTERN, Manifest, TableSpec
 
 CONTEXT_SCHEMA = "btv_rls"
 
@@ -179,6 +179,12 @@ def _qi(value: str) -> str:
     return '"' + validate_identifier(value) + '"'
 
 
+def context_call(manifest: Manifest) -> str:
+    """Validated ``schema.function()`` call text for the tenant context function."""
+    schema, name = manifest.context_parts
+    return f"{validate_identifier(schema)}.{validate_identifier(name)}()"
+
+
 def render_roles(manifest: Manifest) -> str:
     roles = manifest.expected_roles
     return fill(
@@ -189,6 +195,20 @@ def render_roles(manifest: Manifest) -> str:
 
 
 def render_context_function(manifest: Manifest) -> str:
+    if manifest.context_function != DEFAULT_CONTEXT_FUNCTION:
+        out = (
+            f"-- Tenant context function {context_call(manifest)} is declared by the host;\n"
+            "-- no DDL is generated for it.\n"
+        )
+        if any(t.classification == "tenant_append_only" for t in manifest.tables):
+            owner = validate_role(manifest.expected_roles.owner_role)
+            app = validate_role(manifest.expected_roles.app_role)
+            out += (
+                f'CREATE SCHEMA IF NOT EXISTS {CONTEXT_SCHEMA} AUTHORIZATION "{owner}";\n'
+                f"REVOKE ALL ON SCHEMA {CONTEXT_SCHEMA} FROM PUBLIC;\n"
+                f'GRANT USAGE ON SCHEMA {CONTEXT_SCHEMA} TO "{app}";\n'
+            )
+        return out
     name = "context_fn_uuid.sql" if manifest.tenant_id_type == "uuid" else "context_fn_text.sql"
     return fill(
         TEMPLATES[name],
@@ -218,7 +238,7 @@ def render_table(table: TableSpec, manifest: Manifest) -> str:
         return f"-- {schema}.{name}: explicitly exempt, no RLS statements generated.\n"
     app = validate_role(manifest.expected_roles.app_role)
     col = _qi(table.tenant_column)
-    match = f"{col} = {CONTEXT_SCHEMA}.current_tenant_id()"
+    match = f"{col} = {context_call(manifest)}"
     parts = [
         f"REVOKE ALL ON TABLE {ref} FROM PUBLIC;",
         f"REVOKE ALL ON TABLE {ref} FROM {_qi(app)};",

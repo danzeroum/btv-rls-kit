@@ -10,6 +10,7 @@
     "schema_version": {"const": 1},
     "manifest_id": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,63}$"},
     "guc_name": {"type": "string", "pattern": "^[a-z_][a-z0-9_]*\\.[a-z_][a-z0-9_]*$"},
+    "context_function": {"type": "string", "pattern": "^[a-z_][a-z0-9_]{0,62}\\.[a-z_][a-z0-9_]{0,62}$", "default": "btv_rls.current_tenant_id"},
     "tenant_id_type": {"enum": ["text", "uuid"]},
     "expected_roles": {
       "type": "object",

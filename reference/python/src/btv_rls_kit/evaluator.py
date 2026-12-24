@@ -246,12 +246,13 @@ def _check_roles(manifest: Manifest, snapshot: CatalogSnapshot) -> tuple[list[Fi
     return out, notes
 
 
-def _check_functions(snapshot: CatalogSnapshot) -> list[Finding]:
+def _check_functions(manifest: Manifest, snapshot: CatalogSnapshot) -> list[Finding]:
+    context = manifest.context_parts
     out: list[Finding] = []
     for fn in snapshot.functions:
         if fn.search_path_pinned:
             continue
-        if fn.security_definer or fn.name == CONTEXT_FUNCTION:
+        if fn.security_definer or (fn.schema, fn.name) == context:
             out.append(
                 _finding(
                     "INSECURE_SEARCH_PATH",
@@ -339,20 +340,22 @@ def evaluate(
         findings.extend(_check_table(spec, state, app))
 
     if any(t.classification in TENANT_CLASSES for t in manifest.tables) and not any(
-        f.schema == CONTEXT_SCHEMA and f.name == CONTEXT_FUNCTION for f in snapshot.functions
+        (f.schema, f.name) == manifest.context_parts for f in snapshot.functions
     ):
         findings.append(
             _finding(
                 "MISSING_CONTEXT_FUNCTION",
                 "high",
-                "The tenant context function btv_rls.current_tenant_id() does not exist.",
-                "Install the context function template for the manifest tenant type.",
-                schema=CONTEXT_SCHEMA,
+                f"The tenant context function {manifest.context_function}() does not exist.",
+                "Install the context function template, or fix context_function in the manifest.",
+                schema=manifest.context_parts[0],
             )
         )
     role_findings, role_notes = _check_roles(manifest, snapshot)
     auth_findings, auth_notes = _check_auth(manifest, snapshot)
-    findings += role_findings + _check_functions(snapshot) + auth_findings + list(probe_findings)
+    findings += (
+        role_findings + _check_functions(manifest, snapshot) + auth_findings + list(probe_findings)
+    )
     notes += role_notes + auth_notes
     if not probes_executed:
         notes.append(PROBES_LIMITATION)

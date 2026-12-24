@@ -18,10 +18,13 @@ from .canonical import sha256_hex
 
 IDENTIFIER_PATTERN = r"^[a-z_][a-z0-9_]{0,62}$"
 GUC_PATTERN = r"^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$"
+CONTEXT_FUNCTION_PATTERN = r"^[a-z_][a-z0-9_]{0,62}\.[a-z_][a-z0-9_]{0,62}$"
+DEFAULT_CONTEXT_FUNCTION = "btv_rls.current_tenant_id"
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 Identifier = Annotated[str, StringConstraints(pattern=IDENTIFIER_PATTERN)]
 GucName = Annotated[str, StringConstraints(pattern=GUC_PATTERN)]
+ContextFunction = Annotated[str, StringConstraints(pattern=CONTEXT_FUNCTION_PATTERN)]
 ManifestId = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_.-]{0,63}$")]
 TenantValue = Annotated[
     str, StringConstraints(min_length=1, max_length=128, pattern=r"^\S(.*\S)?$")
@@ -100,12 +103,19 @@ class Manifest(_Model):
     expected_roles: ExpectedRoles
     schemas: Annotated[tuple[Identifier, ...], Field(min_length=1)]
     tables: tuple[TableSpec, ...]
+    context_function: ContextFunction = DEFAULT_CONTEXT_FUNCTION
 
     @model_validator(mode="after")
     def _schemas_unique(self) -> Manifest:
         if len(set(self.schemas)) != len(self.schemas):
             raise ValueError("schemas must be unique")
         return self
+
+    @property
+    def context_parts(self) -> tuple[str, str]:
+        """``(schema, function_name)`` of the tenant context function."""
+        schema, _, name = self.context_function.partition(".")
+        return schema, name
 
     def manifest_hash(self) -> str:
         payload = self.model_dump(mode="json", by_alias=True, exclude_unset=True, exclude_none=True)
