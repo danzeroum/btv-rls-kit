@@ -51,17 +51,17 @@ def _require_postgres():
 
 
 class Env:
-    def __init__(self, kind: str) -> None:
+    def __init__(self, kind: str, tag: str = "") -> None:
         self.kind = kind
         self.a, self.b = TENANTS[kind]
-        self.owner = f"t{RUN}_own_{kind}"
-        self.app = f"t{RUN}_app_{kind}"
-        self.db = f"t{RUN}_db_{kind}"
+        self.owner = f"t{RUN}_own_{kind}{tag}"
+        self.app = f"t{RUN}_app_{kind}{tag}"
+        self.db = f"t{RUN}_db_{kind}{tag}"
         self.dsn = make_conninfo(ADMIN_DSN, dbname=self.db)
         self.extra_roles: list[str] = []
         self.ok: Manifest | None = None
 
-    def create(self) -> None:
+    def create(self, with_default: bool = True) -> None:
         with psycopg.connect(ADMIN_DSN, autocommit=True) as admin:
             for role in (self.owner, self.app):
                 admin.execute(
@@ -74,7 +74,8 @@ class Env:
                     sql.Identifier(self.db), sql.Identifier(self.owner)
                 )
             )
-        self.ok = self.build("s_ok")
+        if with_default:
+            self.ok = self.build("s_ok")
 
     def drop(self) -> None:
         with psycopg.connect(ADMIN_DSN, autocommit=True) as admin:
@@ -119,6 +120,50 @@ class Env:
         self.run(render_sql(manifest))
         for stmt in sabotage:
             self.run(stmt.format(s=schema, app=self.app, owner=self.owner))
+        return manifest
+
+    def build_brownfield(
+        self, schema: str, fn: str, *, pinned: bool = True, create_fn: bool = True
+    ) -> Manifest:
+        """Host-owned context function in public; no btv_rls schema is ever created."""
+        tables = (("orders", "tenant_scoped"), ("currencies", "global_reference"))
+        ddl = [f"CREATE SCHEMA {schema} AUTHORIZATION {self.owner}"]
+        for name, _ in tables:
+            ddl.append(
+                f"CREATE TABLE {schema}.{name} (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), "
+                "tenant_id text NOT NULL, note text)"
+            )
+            ddl.append(f"ALTER TABLE {schema}.{name} OWNER TO {self.owner}")
+        if create_fn:
+            path = "SET search_path = pg_catalog, public " if pinned else ""
+            ddl.append(
+                f"CREATE OR REPLACE FUNCTION public.{fn}() RETURNS text "
+                f"LANGUAGE sql STABLE {path}AS $f$ "
+                "SELECT NULLIF(pg_catalog.btrim("
+                f"pg_catalog.current_setting('{GUC}', true)), '') $f$"
+            )
+        manifest = Manifest.model_validate(
+            {
+                "schema_version": 1,
+                "manifest_id": f"pg-bf-{schema.replace('_', '-')}",
+                "guc_name": GUC,
+                "context_function": f"public.{fn}",
+                "tenant_id_type": "text",
+                "expected_roles": {"owner_role": self.owner, "app_role": self.app},
+                "schemas": [schema],
+                "tables": [
+                    {
+                        "schema": schema,
+                        "table": name,
+                        "classification": cls,
+                        "require_force_rls": True,
+                    }
+                    for name, cls in tables
+                ],
+            }
+        )
+        self.run(";\n".join(ddl))
+        self.run(render_sql(manifest))
         return manifest
 
     def in_rollback(self, role: str, steps):
@@ -396,3 +441,49 @@ def test_cli_without_dsn_is_a_usage_error(tmp_path, text_env):
     done = _cli(["audit", "--manifest", _manifest_file(tmp_path, text_env.ok)])
     assert done.returncode == 2
     assert "BTV_RLS_DSN" in done.stderr
+
+
+@pytest.fixture(scope="module")
+def bf_env(_require_postgres):
+    env = Env("text", "_bf")
+    try:
+        env.create(with_default=False)
+        yield env
+    finally:
+        env.drop()
+
+
+def test_brownfield_context_function_passes_without_btv_rls_schema(bf_env):
+    manifest = bf_env.build_brownfield("s_bf_ok", "app_current_tenant")
+    report = _audit(bf_env, manifest)
+    assert report.verdict == "pass"
+    assert report.findings == ()
+    assert report.probes_executed is True
+    assert report.limitations == ()
+    assert report.tables_inspected == 2
+    with psycopg.connect(bf_env.dsn, autocommit=True) as conn:
+        row = conn.execute("SELECT count(*) FROM pg_namespace WHERE nspname = 'btv_rls'")
+        assert row.fetchone()[0] == 0
+    counts = bf_env.in_rollback(
+        bf_env.app, {"schema": "s_bf_ok", "binds": {"tenant_a": bf_env.a, "empty": ""}}
+    )
+    assert counts == {"tenant_a": 1, "empty": 0}
+
+
+def test_brownfield_function_without_pinned_search_path_is_detected(bf_env):
+    manifest = bf_env.build_brownfield("s_bf_path", "app_ctx_unpinned", pinned=False)
+    report = _audit(bf_env, manifest)
+    found = [f for f in report.findings if f.code == "INSECURE_SEARCH_PATH"]
+    assert [f.target.schema_name for f in found] == ["public"]
+
+
+def test_brownfield_declared_function_that_does_not_exist_is_detected(bf_env):
+    real = bf_env.build_brownfield("s_bf_gone", "app_ctx_real")
+    manifest = Manifest.model_validate(
+        {**real.to_dict(), "context_function": "public.nonexistent_fn"}
+    )
+    report = _audit(bf_env, manifest)
+    missing = [f for f in report.findings if f.code == "MISSING_CONTEXT_FUNCTION"]
+    assert len(missing) == 1
+    assert "public.nonexistent_fn()" in missing[0].message
+    assert report.verdict == "fail"

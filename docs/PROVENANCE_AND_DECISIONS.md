@@ -26,6 +26,8 @@
 | C7 | The `finding` definition embedded in `audit.v1` must equal `finding.v1`; the examples validator enforces it | 2026-12-24 | `scripts/validate_examples.py` |
 | C8 | Schema identifiers use a reserved example domain, not a real host | 2026-12-24 | `schemas/` |
 | C9 | Runtime depends only on `pydantic>=2,<3`; `psycopg` is an optional extra imported lazily | 2026-12-24 | `AGENTS.md` |
+| C10 | The manifest may declare `context_function` as `schema.function_name` (default `btv_rls.current_tenant_id`); an omitted field leaves `v0.1.1` manifests and their `manifest_hash` unchanged | 2026-12-24 | STD-001 R2; `manifest.v1` |
+| C11 | For a declared function the renderer emits no function DDL, so host code is never overwritten; it creates only the `btv_rls` support schema when append-only tables need `prevent_mutation()` | 2026-12-24 | STD-001 R2; `render.py` |
 
 ## 3. Open decisions
 

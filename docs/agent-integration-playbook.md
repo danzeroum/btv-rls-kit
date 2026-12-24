@@ -98,3 +98,16 @@ Validate the tenant first with `btv_rls_kit.session.validate_tenant_id`. Do not 
 ## 8. Evidence
 
 An audit report (`btv.rls.audit.v1`) records the `manifest_hash`, the findings and the `limitations`. A check that could not run (for example unreadable `pg_hba_file_rules`) is listed as a limitation and as `AUTH_CHECK_UNAVAILABLE`; it is never silently treated as a pass. The reports are Zero-PII: findings name only schemas, tables and roles. This kit makes no certification claim.
+
+## Brownfield hosts: declare your own context function
+
+If the database already has a tenant context function, declare it in the manifest instead of installing `btv_rls.current_tenant_id()`:
+
+```json
+{"context_function": "public.app_current_tenant"}
+```
+
+- The value is `schema.function_name`, without parentheses. Omit it to keep the default.
+- `btv-rls audit` looks for exactly that function and still reports `MISSING_CONTEXT_FUNCTION` and `INSECURE_SEARCH_PATH` against it.
+- `btv-rls render` writes policies that call the declared function and generates no DDL for it. Your function stays yours.
+- Your function should be `STABLE`, pin `search_path` and return `NULL` for an unset or blank tenant, as in rule R2.

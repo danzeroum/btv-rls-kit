@@ -8,7 +8,6 @@ from typing import Any
 
 from ._driver import load_psycopg
 from .evaluator import (
-    CONTEXT_SCHEMA,
     CatalogSnapshot,
     FunctionState,
     GrantState,
@@ -49,7 +48,8 @@ class PgCatalogInspector:
             policies = _rows(cur, "policies.sql", schemas=schemas)
             grants = _rows(cur, "privileges.sql", schemas=schemas)
             role_rows = _rows(cur, "roles.sql", roles=names)
-            functions = _rows(cur, "functions.sql", schemas=[*schemas, CONTEXT_SCHEMA])
+            fn_schemas = list(dict.fromkeys([*schemas, manifest.context_parts[0]]))
+            functions = _rows(cur, "functions.sql", schemas=fn_schemas)
             try:
                 hba = _rows(cur, "hba_rules.sql")
             except pg.errors.InsufficientPrivilege:

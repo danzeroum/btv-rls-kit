@@ -9,7 +9,7 @@ from .protocols import AuditSink, CatalogInspector, RlsProbeRunner
 from .render import render_sql
 from .session import bind_tenant, tenant_transaction
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 __all__ = [
     "AuditSink",
