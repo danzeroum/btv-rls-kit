@@ -38,3 +38,45 @@ jobs:
           fi
           if [ "$status" -ne 0 ]; then exit 1; fi
           echo "Anti-leak scan passed."
+
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package with dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "reference/python[dev]"
+      - name: Ruff check
+        run: ruff check reference/python
+      - name: Ruff format
+        run: ruff format --check reference/python
+      - name: Tests
+        run: pytest reference/python/tests -q
+
+  smoke-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install runtime dependencies only and run the smoke test
+        run: |
+          python -m venv .smoke-venv
+          .smoke-venv/bin/pip install --upgrade pip
+          .smoke-venv/bin/pip install "pydantic>=2,<3"
+          .smoke-venv/bin/pip install --no-deps reference/python
+          .smoke-venv/bin/python - <<'PY'
+          import importlib.util, json, pathlib
+          import btv_rls_kit as kit
+          assert importlib.util.find_spec("psycopg") is None
+          doc = json.loads(pathlib.Path("examples/manifest.text.json").read_text())
+          manifest = kit.Manifest.model_validate(doc)
+          assert "ENABLE ROW LEVEL SECURITY" in kit.render_sql(manifest)
+          assert manifest.manifest_hash() == kit.sha256_hex(doc)
+          print("smoke ok")
+          PY
