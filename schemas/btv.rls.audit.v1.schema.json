@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://btv-rls-kit.example/schemas/btv.rls.audit.v1.schema.json",
+  "title": "btv.rls.audit.v1",
+  "description": "Zero-PII audit report. The findings definition mirrors btv.rls.finding.v1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "manifest_id",
+    "manifest_hash",
+    "verdict",
+    "checked_at",
+    "tables_inspected",
+    "findings_count",
+    "critical_or_high_count",
+    "probes_executed",
+    "limitations",
+    "findings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "manifest_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+    },
+    "manifest_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "checked_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"
+    },
+    "tables_inspected": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "findings_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "critical_or_high_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "probes_executed": {
+      "type": "boolean"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "title": "btv.rls.finding.v1",
+      "description": "One audit finding. The target names only a schema, table or role (Zero-PII).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "code",
+        "severity",
+        "target",
+        "message",
+        "remediation"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "code": {
+          "enum": [
+            "MISSING_RLS",
+            "MISSING_FORCE_RLS",
+            "MISSING_POLICY",
+            "MISSING_WITH_CHECK",
+            "PERMISSIVE_WILDCARD_POLICY",
+            "ROLE_BYPASSRLS",
+            "ROLE_SUPERUSER",
+            "PUBLIC_GRANT",
+            "EXCESSIVE_APP_GRANT",
+            "UNCLASSIFIED_TABLE",
+            "WEAK_AUTH_METHOD",
+            "AUTH_CHECK_UNAVAILABLE",
+            "POOL_BLEED_DETECTED",
+            "MISSING_CONTEXT_FUNCTION",
+            "INSECURE_SEARCH_PATH",
+            "APPEND_ONLY_MUTABLE"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info"
+          ]
+        },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+            },
+            "table": {
+              "type": "string",
+              "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+            },
+            "role": {
+              "type": "string",
+              "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+            }
+          }
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "remediation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      }
+    }
+  }
+}

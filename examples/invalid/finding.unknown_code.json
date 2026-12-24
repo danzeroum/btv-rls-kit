@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "code": "SOMETHING_ELSE",
+  "severity": "high",
+  "target": {
+    "schema": "app",
+    "table": "orders"
+  },
+  "message": "Row-level security is enabled but not forced, so the table owner bypasses the policy.",
+  "remediation": "Run ALTER TABLE app.orders FORCE ROW LEVEL SECURITY."
+}

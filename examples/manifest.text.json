@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "manifest_id": "tenant-alpha-text",
+  "guc_name": "app.current_tenant_id",
+  "tenant_id_type": "text",
+  "expected_roles": {
+    "owner_role": "app_owner",
+    "app_role": "app_user",
+    "service_role": "app_svc"
+  },
+  "schemas": [
+    "app"
+  ],
+  "tables": [
+    {
+      "schema": "app",
+      "table": "orders",
+      "classification": "tenant_scoped",
+      "tenant_column": "tenant_id",
+      "require_force_rls": true
+    },
+    {
+      "schema": "app",
+      "table": "audit_events",
+      "classification": "tenant_append_only",
+      "require_force_rls": true
+    },
+    {
+      "schema": "app",
+      "table": "currencies",
+      "classification": "global_reference",
+      "require_force_rls": false
+    }
+  ]
+}

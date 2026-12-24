@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "tenant_id_type": "uuid",
+  "tenant_a": "00000000-0000-4000-8000-00000000000a",
+  "tenant_b": "00000000-0000-4000-8000-00000000000b",
+  "guc_name": "app.tenant_id",
+  "test_pool_bleed": true,
+  "targets": [
+    {
+      "schema": "core",
+      "table": "documents",
+      "classification": "tenant_scoped",
+      "tenant_column": "org_id"
+    }
+  ]
+}
