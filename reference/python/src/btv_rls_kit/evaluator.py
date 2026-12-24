@@ -277,7 +277,8 @@ def _check_auth(manifest: Manifest, snapshot: CatalogSnapshot) -> tuple[list[Fin
             )
         ], [HBA_LIMITATION]
     out: list[Finding] = []
-    for method in sorted({r.auth_method.lower() for r in snapshot.hba_rules}):
+    host_rules = [r for r in snapshot.hba_rules if r.rule_type.lower().startswith("host")]
+    for method in sorted({r.auth_method.lower() for r in host_rules}):
         if method in WEAK_AUTH_METHODS:
             out.append(
                 _finding(
@@ -356,9 +357,10 @@ def evaluate(
     if not probes_executed:
         notes.append(PROBES_LIMITATION)
 
-    unique: dict[str, Finding] = {}
+    unique: dict[tuple[str, str, str, str], Finding] = {}
     for f in findings:
-        unique[f.model_dump_json()] = f
+        t = f.target
+        unique.setdefault((f.code, t.schema_name or "", t.table or "", t.role or ""), f)
     ordered = tuple(sorted(unique.values(), key=_sort_key))
     serious = sum(f.severity in ("critical", "high") for f in ordered)
     return RlsAuditReport(

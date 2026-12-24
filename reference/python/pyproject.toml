@@ -32,3 +32,6 @@ testpaths = ["tests"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/btv_rls_kit/render.py" = ["E501"]
+
+[project.scripts]
+btv-rls = "btv_rls_kit.cli:main"

@@ -57,6 +57,38 @@ jobs:
       - name: Tests
         run: pytest reference/python/tests -q
 
+  postgres-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Start PostgreSQL 16 with scram-sha-256
+        run: |
+          set -euo pipefail
+          PW="$(openssl rand -hex 16)"
+          echo "::add-mask::$PW"
+          docker run -d --name btv-pg -p 15433:5432 \
+            -e POSTGRES_PASSWORD="$PW" \
+            -e POSTGRES_HOST_AUTH_METHOD=scram-sha-256 \
+            -e POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 \
+            postgres:16
+          echo "BTV_RLS_TEST_PG_DSN=host=localhost port=15433 user=postgres password=$PW dbname=postgres" >> "$GITHUB_ENV"
+          for i in $(seq 1 60); do
+            docker exec btv-pg pg_isready -h localhost -U postgres && break
+            sleep 1
+          done
+          docker exec btv-pg pg_isready -h localhost -U postgres
+      - name: Install package with dev and postgres extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "reference/python[dev,postgres]"
+      - name: Tests against a real PostgreSQL (no skips allowed)
+        env:
+          BTV_REQUIRE_POSTGRES: "1"
+        run: pytest reference/python/tests -q -rs
+
   smoke-install:
     runs-on: ubuntu-latest
     steps:
@@ -78,5 +110,8 @@ jobs:
           manifest = kit.Manifest.model_validate(doc)
           assert "ENABLE ROW LEVEL SECURITY" in kit.render_sql(manifest)
           assert manifest.manifest_hash() == kit.sha256_hex(doc)
+          import btv_rls_kit.auditor, btv_rls_kit.cli
+          assert callable(kit.audit_database) and callable(kit.default_plan)
           print("smoke ok")
           PY
+          .smoke-venv/bin/python -m btv_rls_kit.cli render --manifest examples/manifest.text.json | grep -q "ENABLE ROW LEVEL SECURITY"

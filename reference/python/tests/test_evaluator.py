@@ -194,3 +194,14 @@ def test_protocols_are_runtime_checkable():
     assert isinstance(Runner(), RlsProbeRunner)
     assert isinstance(Sink(), AuditSink)
     assert not isinstance(object(), AuditSink)
+
+
+def test_local_socket_rules_are_out_of_scope_for_weak_auth():
+    snap = replace(
+        clean_snapshot(M),
+        hba_rules=(
+            HbaRule("local", "all", "all", "trust"),
+            HbaRule("host", "all", "all", "scram-sha-256"),
+        ),
+    )
+    assert evaluate(M, snap, checked_at=NOW, probes_executed=True).findings == ()
