@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "manifest_id": "tenant-alpha-text",
+  "manifest_hash": "466a81a6c890fa68b419d718ef9214f4ea494ef68f4137f68d7c50f70b0cf466",
+  "verdict": "pass",
+  "checked_at": "2026-12-24T12:00:00Z",
+  "tables_inspected": 2.5,
+  "findings_count": 0,
+  "critical_or_high_count": 0,
+  "probes_executed": true,
+  "limitations": [],
+  "findings": []
+}

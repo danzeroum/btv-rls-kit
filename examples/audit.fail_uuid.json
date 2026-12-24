@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "manifest_id": "tenant-beta-uuid",
+  "manifest_hash": "e73a086a8cedf005949f2a85f8e377ddfae7828cc0fa156a4474edbf59633b94",
+  "verdict": "fail",
+  "checked_at": "2026-12-24T12:05:00Z",
+  "tables_inspected": 2,
+  "findings_count": 2,
+  "critical_or_high_count": 1,
+  "probes_executed": false,
+  "limitations": [
+    "AUTH_CHECK_UNAVAILABLE: pg_hba_file_rules is not readable by the audit role."
+  ],
+  "findings": [
+    {
+      "schema_version": 1,
+      "code": "MISSING_FORCE_RLS",
+      "severity": "high",
+      "target": {
+        "schema": "core",
+        "table": "documents"
+      },
+      "message": "Row-level security is enabled but not forced, so the table owner bypasses the policy.",
+      "remediation": "Run ALTER TABLE core.documents FORCE ROW LEVEL SECURITY."
+    },
+    {
+      "schema_version": 1,
+      "code": "AUTH_CHECK_UNAVAILABLE",
+      "severity": "info",
+      "target": {
+        "role": "audit_reader"
+      },
+      "message": "pg_hba_file_rules is not readable by the audit role.",
+      "remediation": "Grant read access to pg_hba_file_rules or review pg_hba.conf manually."
+    }
+  ]
+}

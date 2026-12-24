@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "tenant_id_type": "text",
+  "tenant_a": "tenant_alpha",
+  "tenant_b": "tenant_beta",
+  "guc_name": "app.current_tenant_id",
+  "test_pool_bleed": true,
+  "targets": [
+    {
+      "schema": "app",
+      "table": "orders",
+      "classification": "tenant_scoped",
+      "tenant_column": "tenant_id"
+    }
+  ]
+}

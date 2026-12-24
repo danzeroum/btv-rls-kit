@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "manifest_id": "tenant-beta-uuid",
+  "guc_name": "app.tenant_id",
+  "tenant_id_type": "uuid",
+  "expected_roles": {
+    "owner_role": "core_owner",
+    "app_role": "core_app"
+  },
+  "schemas": [
+    "core"
+  ],
+  "tables": [
+    {
+      "schema": "core",
+      "table": "documents",
+      "classification": "tenant_scoped",
+      "tenant_column": "org_id",
+      "require_force_rls": true
+    },
+    {
+      "schema": "core",
+      "table": "migration_log",
+      "classification": "explicitly_exempt",
+      "require_force_rls": false
+    }
+  ]
+}

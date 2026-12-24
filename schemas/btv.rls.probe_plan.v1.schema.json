@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://btv-rls-kit.example/schemas/btv.rls.probe_plan.v1.schema.json",
+  "title": "btv.rls.probe_plan.v1",
+  "description": "Plan for adversarial probes. tenant_a and tenant_b MUST differ; the schema cannot compare them, so the Python model and the examples validator enforce it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tenant_id_type",
+    "tenant_a",
+    "tenant_b",
+    "guc_name",
+    "test_pool_bleed",
+    "targets"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "tenant_id_type": {
+      "enum": [
+        "text",
+        "uuid"
+      ]
+    },
+    "tenant_a": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^\\S(.*\\S)?$"
+    },
+    "tenant_b": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^\\S(.*\\S)?$"
+    },
+    "guc_name": {
+      "type": "string",
+      "pattern": "^[a-z_][a-z0-9_]*\\.[a-z_][a-z0-9_]*$"
+    },
+    "test_pool_bleed": {
+      "type": "boolean"
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "table",
+          "classification",
+          "tenant_column"
+        ],
+        "properties": {
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+          },
+          "table": {
+            "type": "string",
+            "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+          },
+          "classification": {
+            "enum": [
+              "tenant_scoped",
+              "tenant_append_only",
+              "global_reference"
+            ]
+          },
+          "tenant_column": {
+            "type": "string",
+            "pattern": "^[a-z_][a-z0-9_]{0,62}$"
+          }
+        }
+      }
+    }
+  }
+}

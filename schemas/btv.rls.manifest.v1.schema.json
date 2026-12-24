@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://btv-rls-kit.example/schemas/btv.rls.manifest.v1.schema.json",
+  "title": "btv.rls.manifest.v1",
+  "description": "Closed inventory of protected schemas and tables for BTV-RLS-STD-001 R5.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "manifest_id", "guc_name", "tenant_id_type", "expected_roles", "schemas", "tables"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "manifest_id": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,63}$"},
+    "guc_name": {"type": "string", "pattern": "^[a-z_][a-z0-9_]*\\.[a-z_][a-z0-9_]*$"},
+    "tenant_id_type": {"enum": ["text", "uuid"]},
+    "expected_roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner_role", "app_role"],
+      "properties": {
+        "owner_role": {"$ref": "#/$defs/identifier"},
+        "app_role": {"$ref": "#/$defs/identifier"},
+        "service_role": {"$ref": "#/$defs/identifier"}
+      }
+    },
+    "schemas": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/identifier"}
+    },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "table", "classification", "require_force_rls"],
+        "properties": {
+          "schema": {"$ref": "#/$defs/identifier"},
+          "table": {"$ref": "#/$defs/identifier"},
+          "classification": {"enum": ["tenant_scoped", "tenant_append_only", "global_reference", "explicitly_exempt"]},
+          "tenant_column": {"$ref": "#/$defs/identifier", "default": "tenant_id"},
+          "exempt_reason": {"type": "string", "minLength": 10, "maxLength": 500},
+          "require_force_rls": {"type": "boolean"}
+        },
+        "if": {"properties": {"classification": {"const": "explicitly_exempt"}}, "required": ["classification"]},
+        "then": {"required": ["exempt_reason"]}
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[a-z_][a-z0-9_]{0,62}$"}
+  }
+}
